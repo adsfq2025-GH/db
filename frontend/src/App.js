@@ -36,14 +36,14 @@ import AdminAuditLog from "./pages/superadmin/AdminAuditLog";
 import AdminSettings from "./pages/superadmin/AdminSettings";
 import AdminSystem from "./pages/superadmin/AdminSystem";
 
-function Protected({ roles, children }) {
+function Protected({ roles, requireBusiness = false, children }) {
   const { user, loading } = useAuth();
   if (loading) return <PageLoader />;
   if (!user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) {
     return <Navigate to={user.role === "SUPER_ADMIN" ? "/superadmin" : "/dashboard"} replace />;
   }
-  if (roles?.includes("OWNER") && user.role === "OWNER" && !user.business_id) {
+  if (requireBusiness && user.role === "OWNER" && !user.business_id) {
     return <Navigate to="/onboarding" replace />;
   }
   return children;
@@ -63,7 +63,7 @@ function AppRoutes() {
       <Route path="/book/:slug" element={<PublicBooking />} />
       <Route path="/onboarding" element={<Protected roles={["OWNER"]}><Onboarding /></Protected>} />
 
-      <Route path="/dashboard" element={<Protected roles={["OWNER", "ADMIN", "STAFF"]}><DashboardLayout /></Protected>}>
+      <Route path="/dashboard" element={<Protected roles={["OWNER", "ADMIN", "STAFF"]} requireBusiness><DashboardLayout /></Protected>}>
         <Route index element={<Overview />} />
         <Route path="calendar" element={<CalendarPage />} />
         <Route path="bookings" element={<BookingsPage />} />

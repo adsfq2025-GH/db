@@ -1,0 +1,32 @@
+{
+  "summary": "Retest after onboarding fix. CRITICAL BUG IS FIXED ✅. Owner registration → 4-step onboarding wizard (business → hours → service → FREE plan) → /dashboard works end-to-end. Welcome toast 'You're all set!' shows. All 8 owner dashboard pages render (Overview/Calendar/Bookings/Services/Staff/Clients/Settings/Billing). Staff creation with service assignment works (verified service_ids via /api/staff). Super Admin login → all 9 admin pages load with no errors. Impersonation FULLY WORKS: Businesses → row → Impersonate → /dashboard with gold 'Viewing as <biz>' banner; Exit Impersonation returns to /superadmin. ONE remaining UI testing blocker (not a product bug): public booking calendar day cells lack the documented data-testid 'booking-date-YYYY-MM-DD', so I could not script-click a future weekday to surface time slots. The calendar visually renders future weekdays as enabled clickable cells, so the flow appears functional for humans but cannot be reliably automated without the testid. As a side-effect, booking-status-change on the Bookings page was not exercised end-to-end (no booking record was created).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Public booking — date picker", "issue": "Calendar day cells in PublicBooking step 3 do NOT expose data-testid='booking-date-YYYY-MM-DD'. The agent_to_agent_context note listed this testid but it is missing. Day buttons render plain numeric text only, which is brittle for automation. Visually the picker works (enabled days highlighted), but no automated regression can deterministically pick a future weekday. Recommend adding data-testid to each day <button> in PublicBooking.js calendar grid.", "affected_selectors": ["[data-testid^='booking-date-']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Add data-testid=\"booking-date-${YYYY-MM-DD}\" to each day cell button in PublicBooking.js calendar grid so the public booking flow can be E2E automated and so the status-change-on-Bookings test can run.",
+    "(Nice-to-have) Add data-testid on owner bookings row-action trigger and on its menu items (Confirm/Complete/No-Show/Cancel) so status transitions are testable.",
+    "Resend domain diamond-booking.com still unverified — non-fatal welcome/booking-confirmation email sends will log errors; verify the domain or switch to a verified sandbox sender."
+  ],
+  "critical_code_review_comments": [
+    "Onboarding fix in App.js Protected guard (requireBusiness prop applied only to /dashboard, not /onboarding) is correct and resolves the infinite-redirect/blank-page bug. Verified live.",
+    "Owner onboarding wizard uses data-testids consistently (onboarding-name/industry/next/service-name/service-price/plan-FREE/finish) — good.",
+    "Super Admin → Businesses → row click → /superadmin/businesses/<biz_id> detail page exposes Suspend / Change Plan / Extend Trial / Impersonate / Email / Delete actions cleanly. Impersonation banner ('Viewing as <biz>') + Exit Impersonation are rendered globally inside the dashboard layout.",
+    "API responses are wrapped {success:true,data:...} for /api/business and /api/services, but other endpoints return raw arrays/objects. Inconsistency — consider unifying response envelope or documenting per-endpoint shape.",
+    "PublicBooking.js calendar day cells should each have data-testid=`booking-date-${iso}` to match the documented contract and to support deterministic testing."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (prior pass, not re-run)", "frontend": "~90% (everything verified except 1 date-cell selector blocking public booking E2E + booking status change)"},
+  "test_credentials": "Super Admin: thepoet707@gmail.com / Franny18$. Fresh test owner: TEST_owner_1781891713@example.com / Test1234! (business slug: test-biz-1781891713).",
+  "seed_data_creation": "Created new TEST_owner_1781891713 owner + TEST Biz 1781891713 (slug test-biz-1781891713) with Haircut service ($50/30min) and TEST Stylist staff assigned to the service. Plan: FREE. No booking record created (blocked by date-picker testid).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Onboarding blank-page bug is fully fixed. Only remaining E2E gap is the public booking date selector. Once main agent adds data-testid=`booking-date-YYYY-MM-DD` to day cells in /app/frontend/src/pages/PublicBooking.js, replay: login as the existing owner above, open /book/test-biz-1781891713, click first service → booking-staff-any → click booking-date-<future weekday> → first booking-slot-HH:MM → fill booking-name/email/phone → booking-details-next → booking-confirm-button → expect success screen. Then go to /dashboard/bookings, open the new row's actions menu and click Confirm. Backend regression tests already in /app/backend/tests/backend_test.py (37 tests, all green).",
+  "rca of the issue": "Previous critical /onboarding blank-page bug RCA confirmed fixed. App.js Protected guard was self-redirecting OWNER→/onboarding even while on /onboarding (infinite redirect). Fix: added requireBusiness prop, only /dashboard route uses requireBusiness=true; /onboarding route omits it so the wizard mounts. Verified live by registering a fresh owner and completing all 4 steps to /dashboard."
+}
