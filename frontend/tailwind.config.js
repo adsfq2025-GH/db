@@ -7,12 +7,20 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        heading: ['Outfit', 'sans-serif'],
+        sans: ['DM Sans', 'sans-serif'],
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)'
       },
       colors: {
+        navy: '#1a1f36',
+        gold: '#d4a843',
+        success: 'hsl(var(--success))',
+        warning: 'hsl(var(--warning))',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

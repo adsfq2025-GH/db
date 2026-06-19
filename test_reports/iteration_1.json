@@ -1,0 +1,47 @@
+{
+  "summary": "Backend: 37/37 pytest tests pass across health, super admin (14 endpoints), owner CRUD (services/staff/clients/bookings), public booking flow (slots+create), multi-tenant isolation, impersonation, and Stripe checkout-session creation. Fixed two ObjectId-in-response 500s while testing. Frontend: Super Admin login + dashboard navigation across 9 pages works (charts/KPIs render). CRITICAL: /onboarding page renders BLANK after registration — wizard component never mounts even though db_token is set and /api/auth/me works. This blocks the entire owner registration flow on UI.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/auth/onboarding", "issue": "ObjectId leak caused 500. FIXED: added business.pop('_id', None) after insert_one in auth_routes.py.", "priority": "HIGH"},
+      {"endpoint": "POST /api/services", "issue": "ObjectId leak caused 500 (returned {**doc,...} with _id from mutated insert). FIXED: doc.pop('_id', None) added in owner_routes.py.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "emails", "issue": "Resend domain diamond-booking.com not verified -> non-fatal email send errors in logs (welcome, booking confirmation) but flow continues."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "OnboardingWizard (/onboarding route)", "issue": "Page renders BLANK after registration. Body innerText is only 'Made with Emergent', no inputs/buttons. No console errors. Backend onboarding endpoint works fine (verified via pytest). Likely AuthContext race or wizard not mounted when user.business_id is null. This blocks the entire owner sign-up -> dashboard flow.", "selector": "/onboarding", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Super Admin Overview", "issues": ["MRR over time chart shows no data (expected with 0 paid subs), but works visually."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "FIX (critical): /onboarding page renders blank in browser even though db_token is in localStorage and backend works. Inspect AuthContext load state and OnboardingWizard mount condition. Likely the wizard checks user before /api/auth/me resolves, or it redirects when user.business_id is null/undefined.",
+    "Verify the admin-nav-* data-testids: only admin-nav-businesses/users/subscriptions/audit were found; admin-nav-bookings, admin-nav-emails, admin-nav-settings, admin-nav-health were missing (visible in sidebar but not via expected testid). Probably named differently (e.g. admin-nav-all-bookings).",
+    "Optionally exclude '_id' globally via a FastAPI response model or middleware to prevent future ObjectId-leak 500s.",
+    "Verify Resend domain or use sandbox sender so emails actually send during onboarding flow."
+  ],
+  "critical_code_review_comments": [
+    "Multiple endpoints insert dicts then return them — Motor's insert_one mutates the dict to add _id (bson ObjectId). Pattern repeats in owner_routes.py (services, bookings) and public_routes.py. Already-defensive endpoints use .pop('_id', None) — make this consistent or wrap insert_one with a helper.",
+    "auth_routes.py public_user() correctly strips password_hash and _id — good pattern.",
+    "billing_routes.py constructs webhook_url from request.base_url; correct.",
+    "deps.get_session compares timezone-aware datetimes correctly; good.",
+    "Onboarding default business_hours marks Sunday(0) AND Saturday(6) as closed by default — verify mapping matches frontend (note: human comment says 0=Sunday..6=Saturday)."
+  ],
+  "updated_files": [
+    "/app/backend/auth_routes.py (popped _id after businesses.insert_one)",
+    "/app/backend/owner_routes.py (popped _id after services.insert_one)",
+    "/app/backend/tests/backend_test.py (created)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "60%"},
+  "test_credentials": "Super Admin: thepoet707@gmail.com / Franny18$. Owner accounts: register via UI or /api/auth/register.",
+  "seed_data_creation": "Each test run creates TEST_ prefixed owners/businesses/clients/staff/bookings. Not auto-cleaned (no teardown) — accumulate in 'test_database'. Safe to drop or add a teardown fixture later.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend regression suite is at /app/backend/tests/backend_test.py — 37 tests, runs in ~6s and currently 100% green. After main agent fixes /onboarding wizard mount, retest: UI register -> wizard 4 steps -> /dashboard, then public booking /book/<slug> wizard end-to-end. Public availability requires at least one staff assigned to the chosen service. Public book endpoint expects payload {service_id, staff_id (nullable), date, time(HH:MM), name, email, phone, notes}.",
+  "rca of the issue": "Critical onboarding blank-page bug: after POST /api/auth/register the frontend navigates to /onboarding with db_token stored, but the OnboardingWizard component is not rendering any DOM (body innerHTML ~9KB of layout chrome only). Backend /api/auth/me returns the OWNER with business_id=null successfully, so AuthContext should expose the user. No console/page errors. Most likely the wizard guard returns null while AuthContext is still in its loading flicker, or the route guard pushes the user away from /onboarding before mount completes. Reproduction: open https://<host>/register, fill any name/email/password, submit -> lands on /onboarding which is blank. Mitigation: in App.js verify the route '/onboarding' is wrapped in a guard that waits for AuthContext.loading=false; in OnboardingWizard ensure it renders the form whenever user && !user.business_id (not just on a specific user object identity)."
+}
