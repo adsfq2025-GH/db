@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import api from "../../lib/api";
 import { InlineLoader, StatusBadge, money, fmtTime, fmtDate } from "../../components/common";
+import ShareDialog from "../../components/ShareDialog";
 import { Card } from "../../components/ui/card";
-import { CalendarDays, TrendingUp, Users, DollarSign, Clock, ArrowUpRight } from "lucide-react";
+import { Button } from "../../components/ui/button";
+import { CalendarDays, TrendingUp, Users, DollarSign, Clock, ArrowUpRight, Share2 } from "lucide-react";
 
 const StatCard = ({ icon: Icon, label, value, accent }) => (
   <Card className="p-5 border">
@@ -17,6 +19,8 @@ const StatCard = ({ icon: Icon, label, value, accent }) => (
 
 export default function Overview() {
   const [stats, setStats] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const { biz } = useOutletContext() || {};
 
   useEffect(() => { api.get("/business/stats").then((r) => setStats(r.data.data)).catch(() => {}); }, []);
 
@@ -24,10 +28,14 @@ export default function Overview() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-heading text-3xl font-bold text-navy">Overview</h1>
-        <p className="text-muted-foreground mt-1">Here's what's happening with your business.</p>
+      <div className="flex items-start justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="font-heading text-3xl font-bold text-navy">Overview</h1>
+          <p className="text-muted-foreground mt-1">Here's what's happening with your business.</p>
+        </div>
+        <Button onClick={() => setShareOpen(true)} className="bg-gold text-navy hover:bg-gold/90 font-semibold" data-testid="overview-share-button"><Share2 className="w-4 h-4 mr-1.5" />Share booking link</Button>
       </div>
+      <ShareDialog open={shareOpen} setOpen={setShareOpen} business={biz} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard icon={CalendarDays} label="Bookings today" value={stats.today} accent="bg-gold/15" />

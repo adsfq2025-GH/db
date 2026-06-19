@@ -9,7 +9,8 @@ import { Label } from "../../components/ui/label";
 import { Textarea } from "../../components/ui/textarea";
 import { Switch } from "../../components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
-import { Loader2, Copy, Check } from "lucide-react";
+import ShareDialog from "../../components/ShareDialog";
+import { Loader2, Copy, Check, Share2 } from "lucide-react";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -17,6 +18,7 @@ export default function SettingsPage() {
   const [biz, setBiz] = useState(null);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => { api.get("/business").then((r) => setBiz(r.data.data)); }, []);
 
@@ -36,10 +38,14 @@ export default function SettingsPage() {
 
       <Card className="p-4 border bg-gold/5 flex items-center justify-between flex-wrap gap-3">
         <div><div className="text-xs text-muted-foreground uppercase tracking-wider">Your booking link</div><div className="font-medium text-navy mt-0.5">{bookingUrl}</div></div>
-        <Button variant="outline" onClick={() => { navigator.clipboard.writeText(bookingUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); }} data-testid="copy-link-button">
-          {copied ? <Check className="w-4 h-4 mr-1.5 text-success" /> : <Copy className="w-4 h-4 mr-1.5" />}{copied ? "Copied" : "Copy"}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => { navigator.clipboard.writeText(bookingUrl); setCopied(true); setTimeout(() => setCopied(false), 1500); }} data-testid="copy-link-button">
+            {copied ? <Check className="w-4 h-4 mr-1.5 text-success" /> : <Copy className="w-4 h-4 mr-1.5" />}{copied ? "Copied" : "Copy"}
+          </Button>
+          <Button onClick={() => setShareOpen(true)} className="bg-gold text-navy hover:bg-gold/90" data-testid="share-link-button"><Share2 className="w-4 h-4 mr-1.5" />Share</Button>
+        </div>
       </Card>
+      <ShareDialog open={shareOpen} setOpen={setShareOpen} business={biz} />
 
       <Tabs defaultValue="profile">
         <TabsList><TabsTrigger value="profile" data-testid="tab-profile">Profile</TabsTrigger><TabsTrigger value="hours" data-testid="tab-hours">Hours</TabsTrigger><TabsTrigger value="booking" data-testid="tab-booking">Booking</TabsTrigger><TabsTrigger value="page" data-testid="tab-page">Booking Page</TabsTrigger></TabsList>
