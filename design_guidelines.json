@@ -1,0 +1,131 @@
+{
+  "project_name": "Diamond Booking",
+  "theme": "Hybrid (Light and Dark Contexts)",
+  "archetype": "Archetype 5: Luxury (Premium, polished, trustworthy)",
+  "typography": {
+    "headings": {
+      "font_family": "Outfit, sans-serif",
+      "weights": [400, 500, 600, 700],
+      "scale": {
+        "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-none",
+        "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight",
+        "h3": "text-xl sm:text-2xl tracking-tight",
+        "h4": "text-lg sm:text-xl tracking-tight"
+      }
+    },
+    "body": {
+      "font_family": "DM Sans, sans-serif",
+      "weights": [400, 500],
+      "scale": {
+        "base": "text-base leading-relaxed",
+        "sm": "text-sm leading-relaxed",
+        "xs": "text-xs uppercase tracking-[0.2em]"
+      }
+    }
+  },
+  "colors": {
+    "core": {
+      "primary": "#1a1f36",
+      "accent": "#d4a843",
+      "destructive": "#dc2626",
+      "success": "#16a34a",
+      "warning": "#f59e0b"
+    },
+    "super_admin_dark_theme": {
+      "background": "#0f1117",
+      "surface": "#161922",
+      "border": "#1e2231",
+      "text_primary": "#ffffff",
+      "text_secondary": "#9ca3af",
+      "accent": "#d4a843",
+      "attention": "#dc2626"
+    },
+    "business_owner_light_theme": {
+      "background": "#ffffff",
+      "surface": "#f9fafb",
+      "border": "#e5e7eb",
+      "text_primary": "#1a1f36",
+      "text_secondary": "#6b7280",
+      "accent": "#d4a843"
+    }
+  },
+  "surfaces_and_components": {
+    "marketing_page": {
+      "description": "High-impact, conversion-focused landing page blending premium trust and elegant visuals.",
+      "hero_section": "Dark background using the navy/gold abstract visual to establish the premium brand identity immediately. Gold accents on the primary CTA.",
+      "features_grid": "Bento-style layout with large generous padding (p-8 to p-12). Light theme cards with soft borders (#e5e7eb) and subtle shadow-sm.",
+      "pricing": "Clear 4-tier cards. The recommended/premium tier uses a subtle gold border and 'most popular' badge.",
+      "motion": "Use Framer Motion for scroll-triggered fade-ins."
+    },
+    "super_admin_dashboard": {
+      "description": "God-mode dark theme dashboard focusing on platform health, subscriptions, and global metrics.",
+      "layout": "Side navigation (fixed) with top header. Dark theme strictly.",
+      "cards": "Cardless or flat surfaces (#161922) with 1px border (#1e2231). No heavy shadows, rely on borders for separation.",
+      "charts": "Recharts with dark mode tooltips. Lines and bars use --accent (#d4a843) and --success (#16a34a) to pop against the dark background.",
+      "tables": "Dense rows, clean typography. Hover states subtle lighten (e.g., hover:bg-[#1e2231])."
+    },
+    "business_owner_dashboard": {
+      "description": "Clean, light-theme command center for salons, studios, and consultants.",
+      "layout": "Light sidebar or top-nav layout. High contrast text.",
+      "calendar": "Shadcn-based highly customized. Soft borders for grid cells. Active slots highlighted in --primary, selected in --accent.",
+      "kpi_cards": "Flat white background, 1px soft border (#e5e7eb), icon in a soft gold or navy container.",
+      "forms": "Use Shadcn Form, Input, Select. Ensure focused inputs have ring-2 ring-[#d4a843]/50."
+    },
+    "public_booking_flow": {
+      "description": "Stunning, mobile-first, step-by-step wizard. High conversion focus.",
+      "layout": "Centered card layout on desktop, full-screen on mobile.",
+      "progress_indicator": "Step-based visual progress bar using gold (#d4a843) for completed/active steps.",
+      "transitions": "Framer Motion AnimatePresence with slide-x and fade transitions between steps.",
+      "service_cards": "Selectable cards with hover:border-[#1a1f36] and active state using ring-2 ring-[#d4a843]."
+    }
+  },
+  "spacing_and_layout": {
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "bento_grid": "grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8",
+    "padding_philosophy": "Generous. Use p-8 to p-12 for major marketing sections. Use p-4 to p-6 for dashboard cards."
+  },
+  "motion_and_interaction": {
+    "hover_states": "All interactive elements must change on hover. Buttons: slight brightness change or translate-y-[1px].",
+    "page_transitions": "Smooth fade-in on mount.",
+    "booking_wizard": "Slide horizontally (x: 20 -> 0) and fade (opacity 0 -> 1) between steps."
+  },
+  "assets_and_media": {
+    "logo_description": "A blue/gold macaw parrot inside a diamond shape.",
+    "images": [
+      {
+        "category": "background",
+        "description": "Abstract dark navy and gold background for Super Admin or Marketing Hero.",
+        "url": "https://images.unsplash.com/photo-1650473395434-8674d953ef2f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTF8MHwxfHNlYXJjaHwzfHxhYnN0cmFjdCUyMGRhcmslMjBuYXZ5JTIwZ29sZCUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzgxODg2MDQ4fDA&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "category": "marketing_salon_interior",
+        "description": "Premium salon interior for Business Owner use case showcase.",
+        "url": "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwzfHxwcmVtaXVtJTIwc2Fsb24lMjBpbnRlcmlvcnxlbnwwfHx8fDE3ODE4ODYwNDh8MA&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "category": "marketing_salon_chic",
+        "description": "Chic modern beauty salon for features/testimonials.",
+        "url": "https://images.pexels.com/photos/13068377/pexels-photo-13068377.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+      },
+      {
+        "category": "booking_flow_staff_female",
+        "description": "Professional consultant portrait for Staff Selection step.",
+        "url": "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjh8MHwxfHNlYXJjaHwzfHxwcm9mZXNzaW9uYWwlMjBjb25zdWx0YW50JTIwcG9ydHJhaXR8ZW58MHx8fHwxNzgxODg2MDQ4fDA&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "category": "booking_flow_staff_male",
+        "description": "Male consultant standing beside wall for Staff Selection step.",
+        "url": "https://images.unsplash.com/photo-1560250097-0b93528c311a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMjh8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBjb25zdWx0YW50JTIwcG9ydHJhaXR8ZW58MHx8fHwxNzgxODg2MDQ4fDA&ixlib=rb-4.1.0&q=85"
+      },
+      {
+        "category": "sponsor_logo",
+        "description": "Logo for sponsor showcase",
+        "url": "https://images.pexels.com/photos/26576975/pexels-photo-26576975.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+      }
+    ]
+  },
+  "testing": {
+    "requirements": "All interactive and key informational elements MUST include a `data-testid` attribute. Convention is kebab-case, role-based. Example: `data-testid='login-submit-button'`."
+  },
+  "implementation_instructions": "Create global CSS variables mapping to these color codes. Use tailwind configuration to extend fonts (Outfit and DM Sans). Build 3 distinct layouts: an AdminLayout (dark), a DashboardLayout (light), and a BookingLayout (minimal, focused). Build components for Shadcn UI ensuring data-testid is integrated. Ensure code generates .js files, NOT .tsx files."
+}
