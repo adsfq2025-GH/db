@@ -73,19 +73,33 @@ export default function ServicesPage() {
 }
 
 function ServiceDialog({ open, setOpen, editing, staff, onSaved }) {
-  const [form, setForm] = useState({ name: "", description: "", duration: 30, price: "", color: "#d4a843", staff_ids: [], is_active: true });
+  const empty = { name: "", description: "", duration: 30, price: "", color: "#d4a843", staff_ids: [], is_active: true,
+    pricing_type: "flat", hourly_rate: "", min_hours: 3, quantity_enabled: false, quantity_label: "Rooms",
+    quantity_unit_price: "", quantity_min: 1, quantity_max: 20, addons: [] };
+  const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (editing) setForm({ name: editing.name, description: editing.description || "", duration: editing.duration, price: editing.price, color: editing.color, staff_ids: editing.staff_ids || [], is_active: editing.is_active });
-    else setForm({ name: "", description: "", duration: 30, price: "", color: "#d4a843", staff_ids: [], is_active: true });
+    if (editing) setForm({ name: editing.name, description: editing.description || "", duration: editing.duration, price: editing.price, color: editing.color, staff_ids: editing.staff_ids || [], is_active: editing.is_active,
+      pricing_type: editing.pricing_type || "flat", hourly_rate: editing.hourly_rate ?? "", min_hours: editing.min_hours ?? 3,
+      quantity_enabled: !!editing.quantity_enabled, quantity_label: editing.quantity_label || "Rooms", quantity_unit_price: editing.quantity_unit_price ?? "",
+      quantity_min: editing.quantity_min ?? 1, quantity_max: editing.quantity_max ?? 20, addons: editing.addons || [] });
+    else setForm(empty);
   }, [editing, open]);
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const addAddon = () => set("addons", [...form.addons, { id: "add_" + Math.random().toString(36).slice(2, 9), name: "", price: "", duration: 0 }]);
+  const updAddon = (i, k, v) => { const a = [...form.addons]; a[i] = { ...a[i], [k]: v }; set("addons", a); };
+  const rmAddon = (i) => set("addons", form.addons.filter((_, x) => x !== i));
 
   const submit = async () => {
     if (!form.name) { toast.error("Service name required"); return; }
     setSaving(true);
     try {
-      const payload = { ...form, price: parseFloat(form.price) || 0 };
+      const payload = { ...form,
+        price: parseFloat(form.price) || 0, hourly_rate: parseFloat(form.hourly_rate) || 0, min_hours: parseFloat(form.min_hours) || 1,
+        quantity_unit_price: parseFloat(form.quantity_unit_price) || 0, quantity_min: parseInt(form.quantity_min) || 1, quantity_max: parseInt(form.quantity_max) || 20,
+        addons: form.addons.filter((a) => a.name).map((a) => ({ ...a, price: parseFloat(a.price) || 0, duration: parseInt(a.duration) || 0 })) };
       if (editing) await api.put(`/services/${editing.id}`, payload); else await api.post("/services", payload);
       toast.success(editing ? "Service updated" : "Service created");
       setOpen(false); onSaved();
@@ -96,23 +110,62 @@ function ServiceDialog({ open, setOpen, editing, staff, onSaved }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent>
+      <DialogContent className="max-w-lg">
         <DialogHeader><DialogTitle className="font-heading">{editing ? "Edit service" : "New service"}</DialogTitle></DialogHeader>
-        <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
-          <div><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1.5" data-testid="service-name-input" /></div>
-          <div><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-1.5" /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><Label>Duration</Label><Select value={String(form.duration)} onValueChange={(v) => setForm({ ...form, duration: parseInt(v) })}><SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger><SelectContent>{DURATIONS.map((d) => <SelectItem key={d} value={String(d)}>{d} min</SelectItem>)}</SelectContent></Select></div>
-            <div><Label>Price ($)</Label><Input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="mt-1.5" data-testid="service-price-input" /></div>
+        <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
+          <div><Label>Name</Label><Input value={form.name} onChange={(e) => set("name", e.target.value)} className="mt-1.5" data-testid="service-name-input" /></div>
+          <div><Label>Description</Label><Textarea value={form.description} onChange={(e) => set("description", e.target.value)} className="mt-1.5" /></div>
+
+          <div className="rounded-xl border p-3 bg-muted/30 space-y-3">
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground">Pricing model</Label>
+            <div className="flex gap-2">
+              {[["flat", "Flat price"], ["hourly", "Hourly"]].map(([v, l]) => (
+                <button key={v} type="button" onClick={() => set("pricing_type", v)} data-testid={`pricing-type-${v}`}
+                  className={`flex-1 py-2 rounded-lg text-sm font-medium border ${form.pricing_type === v ? "bg-navy text-white border-navy" : "bg-card border-border"}`}>{l}</button>
+              ))}
+            </div>
+            {form.pricing_type === "flat" ? (
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>Price ($)</Label><Input type="number" value={form.price} onChange={(e) => set("price", e.target.value)} className="mt-1.5" data-testid="service-price-input" /></div>
+                <div><Label>Duration</Label><Select value={String(form.duration)} onValueChange={(v) => set("duration", parseInt(v))}><SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger><SelectContent>{DURATIONS.map((d) => <SelectItem key={d} value={String(d)}>{d} min</SelectItem>)}</SelectContent></Select></div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <div><Label>Hourly rate ($)</Label><Input type="number" value={form.hourly_rate} onChange={(e) => set("hourly_rate", e.target.value)} className="mt-1.5" placeholder="120" data-testid="service-hourly-rate" /></div>
+                <div><Label>Minimum hours</Label><Input type="number" step="0.5" value={form.min_hours} onChange={(e) => set("min_hours", e.target.value)} className="mt-1.5" placeholder="3" data-testid="service-min-hours" /></div>
+              </div>
+            )}
           </div>
-          <div><Label>Color</Label><div className="flex gap-2 mt-1.5">{COLORS.map((c) => <button key={c} onClick={() => setForm({ ...form, color: c })} className={`w-7 h-7 rounded-full transition-transform ${form.color === c ? "ring-2 ring-offset-2 ring-navy scale-110" : ""}`} style={{ backgroundColor: c }} />)}</div></div>
+
+          <div className="rounded-xl border p-3 space-y-3">
+            <div className="flex items-center justify-between"><Label>Quantity option (e.g. rooms)</Label><Switch checked={form.quantity_enabled} onCheckedChange={(v) => set("quantity_enabled", v)} data-testid="quantity-toggle" /></div>
+            {form.quantity_enabled && (
+              <div className="grid grid-cols-3 gap-2">
+                <div><Label className="text-xs">Label</Label><Input value={form.quantity_label} onChange={(e) => set("quantity_label", e.target.value)} className="mt-1" /></div>
+                <div><Label className="text-xs">$ / unit</Label><Input type="number" value={form.quantity_unit_price} onChange={(e) => set("quantity_unit_price", e.target.value)} className="mt-1" data-testid="quantity-unit-price" /></div>
+                <div><Label className="text-xs">Max</Label><Input type="number" value={form.quantity_max} onChange={(e) => set("quantity_max", e.target.value)} className="mt-1" /></div>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border p-3 space-y-2">
+            <div className="flex items-center justify-between"><Label>Add-ons</Label><Button type="button" size="sm" variant="outline" onClick={addAddon} data-testid="add-addon-button"><Plus className="w-3.5 h-3.5 mr-1" />Add</Button></div>
+            {form.addons.length === 0 && <p className="text-xs text-muted-foreground">Optional extras like "Fridge cleaning +$30".</p>}
+            {form.addons.map((a, i) => (
+              <div key={a.id} className="flex gap-2 items-center" data-testid={`addon-row-${i}`}>
+                <Input value={a.name} onChange={(e) => updAddon(i, "name", e.target.value)} placeholder="Add-on name" className="flex-1 h-9" data-testid={`addon-name-${i}`} />
+                <Input type="number" value={a.price} onChange={(e) => updAddon(i, "price", e.target.value)} placeholder="$" className="w-20 h-9" data-testid={`addon-price-${i}`} />
+                <Button type="button" variant="ghost" size="icon" className="text-destructive shrink-0" onClick={() => rmAddon(i)}><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            ))}
+          </div>
+
+          <div><Label>Color</Label><div className="flex gap-2 mt-1.5">{COLORS.map((c) => <button key={c} type="button" onClick={() => set("color", c)} className={`w-7 h-7 rounded-full transition-transform ${form.color === c ? "ring-2 ring-offset-2 ring-navy scale-110" : ""}`} style={{ backgroundColor: c }} />)}</div></div>
           <div>
             <Label>Staff who can perform this</Label>
             <div className="mt-2 space-y-2">
               {staff.length === 0 ? <p className="text-xs text-muted-foreground">Add staff first to assign them.</p> : staff.map((st) => (
-                <label key={st.id} className="flex items-center gap-2.5 text-sm cursor-pointer">
-                  <Checkbox checked={form.staff_ids.includes(st.id)} onCheckedChange={() => toggleStaff(st.id)} />{st.name}
-                </label>
+                <label key={st.id} className="flex items-center gap-2.5 text-sm cursor-pointer"><Checkbox checked={form.staff_ids.includes(st.id)} onCheckedChange={() => toggleStaff(st.id)} />{st.name}</label>
               ))}
             </div>
           </div>

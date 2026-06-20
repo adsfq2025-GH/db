@@ -101,8 +101,12 @@ export default function SettingsPage() {
               <div><Label>Minimum notice (hours)</Label><Input type="number" value={biz.min_notice_hours} onChange={(e) => set("min_notice_hours", parseInt(e.target.value) || 0)} className="mt-1.5" /></div>
             </div>
             <div><Label>Cancellation policy</Label><Textarea value={biz.cancellation_policy || ""} onChange={(e) => set("cancellation_policy", e.target.value)} className="mt-1.5" /></div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div><Label>Tax rate (%)</Label><Input type="number" step="0.01" value={biz.tax_rate ?? 0} onChange={(e) => set("tax_rate", parseFloat(e.target.value) || 0)} className="mt-1.5" data-testid="settings-tax-rate" /></div>
+              <div><Label>Tax label</Label><Input value={biz.tax_label || "Tax"} onChange={(e) => set("tax_label", e.target.value)} className="mt-1.5" placeholder="Tax / VAT / GST" /></div>
+            </div>
             <div className="flex items-center gap-3"><Switch checked={biz.auto_confirm} onCheckedChange={(v) => set("auto_confirm", v)} data-testid="auto-confirm-switch" /><div><div className="text-sm font-medium">Auto-confirm bookings</div><div className="text-xs text-muted-foreground">Off = bookings start as Pending for manual review</div></div></div>
-            <Button onClick={() => save({ advance_booking_days: biz.advance_booking_days, min_notice_hours: biz.min_notice_hours, cancellation_policy: biz.cancellation_policy, auto_confirm: biz.auto_confirm })} disabled={saving} className="bg-navy text-white hover:bg-navy/90" data-testid="save-booking">{saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Save preferences</Button>
+            <Button onClick={() => save({ advance_booking_days: biz.advance_booking_days, min_notice_hours: biz.min_notice_hours, cancellation_policy: biz.cancellation_policy, auto_confirm: biz.auto_confirm, tax_rate: biz.tax_rate, tax_label: biz.tax_label })} disabled={saving} className="bg-navy text-white hover:bg-navy/90" data-testid="save-booking">{saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Save preferences</Button>
           </Card>
         </TabsContent>
 

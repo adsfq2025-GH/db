@@ -48,6 +48,8 @@ class BusinessUpdate(BaseModel):
     cancellation_policy: Optional[str] = None
     auto_confirm: Optional[bool] = None
     business_hours: Optional[list] = None
+    tax_rate: Optional[float] = None
+    tax_label: Optional[str] = None
 
 
 @router.put("/business")
@@ -71,7 +73,7 @@ async def business_stats(user: dict = Depends(get_current_user)):
     today = now_utc().date().isoformat()
     week_ago = (now_utc() - timedelta(days=7)).date().isoformat()
     month_ago = (now_utc() - timedelta(days=30)).date().isoformat()
-    all_bk = await db.bookings.find({"business_id": bid}, {"_id": 0}).to_list(5000)
+    all_bk = await db.bookings.find({"business_id": bid, "status": {"$ne": "PENDING_PAYMENT"}}, {"_id": 0}).to_list(5000)
     def cnt(since): return len([b for b in all_bk if b.get("date", "") >= since])
     rev = sum(b.get("total_price", 0) for b in all_bk if b.get("date", "") >= month_ago and b.get("status") in ("CONFIRMED", "COMPLETED"))
     todays = sorted([b for b in all_bk if b.get("date") == today], key=lambda x: x.get("start_time", ""))
@@ -108,6 +110,15 @@ class ServiceReq(BaseModel):
     color: str = "#d4a843"
     staff_ids: list = []
     is_active: bool = True
+    pricing_type: str = "flat"  # flat | hourly
+    hourly_rate: float = 0
+    min_hours: float = 1
+    quantity_enabled: bool = False
+    quantity_label: str = "Quantity"
+    quantity_unit_price: float = 0
+    quantity_min: int = 1
+    quantity_max: int = 20
+    addons: list = []  # [{id, name, price, duration}]
 
 
 @router.get("/services")
@@ -128,10 +139,14 @@ async def create_service(req: ServiceReq, user: dict = Depends(get_current_user)
         raise HTTPException(403, f"Your {plan} plan allows up to {PLAN_LIMITS[plan]['max_services']} services. Upgrade to add more.")
     sid = new_id("svc_")
     last = await db.services.find({"business_id": biz["id"]}, {"_id": 0, "sort_order": 1}).sort("sort_order", -1).to_list(1)
+    addons = [{"id": a.get("id") or new_id("add_"), "name": a.get("name", ""), "price": float(a.get("price", 0) or 0), "duration": int(a.get("duration", 0) or 0)} for a in (req.addons or []) if a.get("name")]
     doc = {"id": sid, "business_id": biz["id"], "name": req.name, "description": req.description,
            "duration": req.duration, "price": req.price, "currency": biz.get("currency", "USD"),
            "color": req.color, "is_active": req.is_active,
-           "sort_order": (last[0]["sort_order"] + 1) if last else 0, "created_at": iso(now_utc())}
+           "pricing_type": req.pricing_type, "hourly_rate": req.hourly_rate, "min_hours": req.min_hours,
+           "quantity_enabled": req.quantity_enabled, "quantity_label": req.quantity_label,
+           "quantity_unit_price": req.quantity_unit_price, "quantity_min": req.quantity_min, "quantity_max": req.quantity_max,
+           "addons": addons, "sort_order": (last[0]["sort_order"] + 1) if last else 0, "created_at": iso(now_utc())}
     await db.services.insert_one(doc)
     doc.pop("_id", None)
     for st in req.staff_ids:
@@ -145,9 +160,14 @@ async def update_service(sid: str, req: ServiceReq, user: dict = Depends(get_cur
     svc = await db.services.find_one({"id": sid, "business_id": biz["id"]})
     if not svc:
         raise HTTPException(404, "Service not found")
+    addons = [{"id": a.get("id") or new_id("add_"), "name": a.get("name", ""), "price": float(a.get("price", 0) or 0), "duration": int(a.get("duration", 0) or 0)} for a in (req.addons or []) if a.get("name")]
     await db.services.update_one({"id": sid}, {"$set": {
         "name": req.name, "description": req.description, "duration": req.duration,
-        "price": req.price, "color": req.color, "is_active": req.is_active}})
+        "price": req.price, "color": req.color, "is_active": req.is_active,
+        "pricing_type": req.pricing_type, "hourly_rate": req.hourly_rate, "min_hours": req.min_hours,
+        "quantity_enabled": req.quantity_enabled, "quantity_label": req.quantity_label,
+        "quantity_unit_price": req.quantity_unit_price, "quantity_min": req.quantity_min, "quantity_max": req.quantity_max,
+        "addons": addons}})
     # update staff assignments
     await db.staff.update_many({"business_id": biz["id"]}, {"$pull": {"service_ids": sid}})
     for st in req.staff_ids:
@@ -333,6 +353,8 @@ async def list_bookings(user: dict = Depends(get_current_user), status: str = ""
     q = {"business_id": biz["id"]}
     if status:
         q["status"] = status
+    else:
+        q["status"] = {"$ne": "PENDING_PAYMENT"}
     if staff_id:
         q["staff_id"] = staff_id
     if date_from:
