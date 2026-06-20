@@ -50,6 +50,7 @@ export default function PublicBooking() {
   const [slots, setSlots] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [time, setTime] = useState(null);
+  const [slotStaffId, setSlotStaffId] = useState(null);
   const [details, setDetails] = useState({ name: "", email: "", phone: "", notes: "" });
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(null);
@@ -86,7 +87,7 @@ export default function PublicBooking() {
 
   const loadSlots = useCallback(() => {
     if (!date || !service) return;
-    setSlotsLoading(true); setTime(null);
+    setSlotsLoading(true); setTime(null); setSlotStaffId(null);
     const ds = date.toISOString().slice(0, 10);
     api.get(`/public/availability/${slug}`, { params: { date: ds, service_id: service.id, staff_id: staff?.id || "", duration: pricing.duration } })
       .then((r) => setSlots(r.data.data.slots)).catch(() => setSlots([])).finally(() => setSlotsLoading(false));
@@ -109,7 +110,7 @@ export default function PublicBooking() {
     try {
       const ds = date.toISOString().slice(0, 10);
       const res = await api.post(`/public/book/${slug}`, {
-        service_id: service.id, staff_id: staff?.id || null, date: ds, time,
+        service_id: service.id, staff_id: staff?.id || slotStaffId || null, date: ds, time,
         hours: service.pricing_type === "hourly" ? hours : null,
         quantity: service.quantity_enabled ? quantity : null, addon_ids: addonIds,
         name: details.name, email: details.email, phone: details.phone, notes: details.notes,
@@ -301,7 +302,7 @@ export default function PublicBooking() {
                         slots.length === 0 ? <p className="text-sm text-muted-foreground py-4">No open slots this day. Try another date.</p> :
                           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-64 overflow-y-auto">
                             {slots.map((s) => (
-                              <button key={s.time} onClick={() => { setTime(s.time); if (!staff && s.staff_id) setStaff({ id: s.staff_id }); }} data-testid={`booking-slot-${s.time}`}
+                              <button key={s.time} onClick={() => { setTime(s.time); setSlotStaffId(s.staff_id || null); }} data-testid={`booking-slot-${s.time}`}
                                 className={`py-2 rounded-lg text-sm font-medium border transition-all ${time === s.time ? "bg-navy text-white border-navy" : "bg-card text-navy border-border hover:border-gold"}`}>{s.time}</button>
                             ))}
                           </div>}

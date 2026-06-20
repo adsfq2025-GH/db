@@ -1,0 +1,23 @@
+{
+  "summary": "Retested HIGH-priority slot-click bug fix on PublicBooking page. Single slot click now works as expected: slot stays navy-highlighted, 'Your details' section appears immediately, Pay & Book enables after filling name/email, and click redirects to Stripe test checkout. Regression on live Order Summary also passes (totals update with add-ons/hours/quantity).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/test_reports/iteration_4.json"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Minor: review_request expected '$388.80 total' for Deep Cleaning baseline, but Sparkle Cleaners config has Rooms x 1 ($15) included by default, so actual baseline total is $405.00 ($360 + $15 = $375 subtotal + 8% tax = $405). Math is correct, just the docstring expectation in the request was off. No code change needed.",
+    "Stripe checkout redirect verified (cs_test_... URL). Did not complete payment as instructed."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped)", "frontend": "100%"},
+  "test_credentials": "Public page, no auth required",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Slot-click bug is verified FIXED. Happy path (service -> Any available -> date -> single slot click -> name/email -> Pay -> Stripe) works end-to-end. data-testids used: booking-service-{id}, booking-staff-any, booking-slot-{HH:MM}, booking-name, booking-email, pay-now-button. Note: Sparkle Cleaners Deep Cleaning default total is $405 (includes Rooms x 1 add-on), not $388.80 as the request hinted.",
+  "rca of the issue": "Previously fixed by E1: slot onClick used to call setStaff() with the slot's staff_id which triggered loadSlots() effect and cleared the just-set time, requiring a second click. Fix stores slot.staff_id in a separate slotStaffId state without touching the staff selection. Verified working: chosen slot's class includes 'bg-navy text-white border-navy' after the FIRST click and the details form renders immediately."
+}
