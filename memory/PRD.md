@@ -36,6 +36,19 @@ audit logging, impersonation, maintenance mode, transactional + broadcast emails
 - Tested: backend 37/37 pytest green; frontend owner onboarding→dashboard→public booking, super admin,
   impersonation all verified.
 
+## Implemented (later 2026-06-19) — Interactive Booking Checkout
+- Redesigned public /book/{slug} into a TWO-COLUMN checkout: left sticky live Order Summary
+  (line-item breakdown: base, quantity, add-ons, subtotal, optional tax, total) that updates
+  dynamically; right side = service -> customize -> staff -> date/time -> details.
+- Service pricing models (owner-configurable in Services editor): flat OR hourly with minimum hours,
+  optional quantity unit (e.g. Rooms × unit price), and add-ons list (name + price).
+- Optional business tax rate/label (Settings -> Booking).
+- Online payment at booking via Stripe (PENDING_PAYMENT hold -> confirmed on payment). Pricing is
+  computed server-side (authoritative) and matches the live client total exactly. Free bookings skip payment.
+- Share booking link feature (QR + social preview + share buttons) on Overview & Settings.
+- Verified: pricing math exact (3h deep clean + 2 rooms + add-on @8% tax = $453.60), Stripe session
+  created, and the full interactive UI flow (live totals + single-click slot + Stripe redirect) passes.
+
 ## Backlog / Next
 - P1: Add `data-testid` to public booking calendar day cells (automation only; human flow works).
 - P1: Verify Resend domain `diamond-booking.com` to deliver to arbitrary inboxes (currently logs send errors).
